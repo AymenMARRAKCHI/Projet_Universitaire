@@ -1,53 +1,67 @@
+
 <?php
-require_once 'init.php';
-?>
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Rechercher une réservation</title>
-</head>
-<body>
+function ajouterFiltresRecherche(&$sql, &$params)
+{
+    $destination = isset($_GET['destination'])
+        ? trim($_GET['destination']) : '';
 
-<?php include 'entete.php'; ?>
+    $nom = isset($_GET['nom_client'])
+        ? trim($_GET['nom_client']) : '';
 
-<h1>Rechercher une réservation</h1>
+    $debut = isset($_GET['date_debut'])
+        ? $_GET['date_debut'] : '';
 
-<form action="liste_reservations.php" method="get">
+    $fin = isset($_GET['date_fin'])
+        ? $_GET['date_fin'] : '';
 
-    <label for="destination">Destination :</label>
-    <input type="text" id="destination"
-           name="destination">
-    <br><br>
+    foreach (array($debut, $fin) as $date) {
 
-    <label for="nom_client">Nom du client :</label>
-    <input type="text" id="nom_client"
-           name="nom_client">
-    <br><br>
+        if ($date !== '') {
 
-    <label for="date_debut">Date de début :</label>
-    <input type="date" id="date_debut"
-           name="date_debut">
-    <br><br>
+            $d = DateTime::createFromFormat('!Y-m-d', $date);
 
-    <label for="date_fin">Date de fin :</label>
-    <input type="date" id="date_fin"
-           name="date_fin">
-    <br><br>
+            if (!$d || $d->format('Y-m-d') !== $date) {
+                return "Une date saisie est invalide.";
+            }
+        }
+    }
 
-    <input type="hidden" name="recherche" value="1">
+    if ($debut !== '' && $fin !== '' && $debut > $fin) {
+        return "La date de debut doit preceder la date de fin.";
+    }
 
-    <button type="submit">OK</button>
+    if ($destination !== '') {
 
-    <button type="button"
-        onclick="window.location.href='liste_reservations.php'">
-        Annuler
-    </button>
+        $sql .= " AND UPPER(V.DESTINATION_VOY)
+                  LIKE UPPER(:destination)";
 
-</form>
+        $params[':destination'] = '%' . $destination . '%';
+    }
 
-<?php include 'footer.php'; ?>
+    if ($nom !== '') {
 
-</body>
-</html>
+        $sql .= " AND UPPER(C.NOM_CLI)
+                  LIKE UPPER(:nom_client)";
+
+        $params[':nom_client'] = '%' . $nom . '%';
+    }
+
+    if ($debut !== '') {
+
+        $sql .= " AND R.DATE_VOYAGE >=
+                  TO_DATE(:date_debut, 'YYYY-MM-DD')";
+
+        $params[':date_debut'] = $debut;
+    }
+
+    if ($fin !== '') {
+
+        $sql .= " AND R.DATE_VOYAGE <
+                  TO_DATE(:date_fin, 'YYYY-MM-DD') + 1";
+
+        $params[':date_fin'] = $fin;
+    }
+
+    return '';
+}
