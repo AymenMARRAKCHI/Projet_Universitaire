@@ -16,3 +16,4 @@ echo '<br><a href="reservation_rechercher.php">
 echo '<br><a href="deconnexion.php">
         Tester la deconnexion
       </a>';
+php -r 'require "init.php"; var_dump(function_exists("verifierConnexion"), function_exists("h"), function_exists("messageErreurOracle"));'
